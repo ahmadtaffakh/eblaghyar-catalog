@@ -18,7 +18,7 @@ from .store import CatalogStore, normalize
 
 
 SETTINGS_SCHEMA_VERSION = 1
-SETTINGS_KEYS = ("source_root", "admin_db", "exchange_dir", "viewer_db")
+SETTINGS_KEYS = ("source_root", "admin_db", "exchange_dir", "upload_dir", "viewer_db")
 REQUEST_MONITOR_INTERVAL_MS = 60_000
 
 
@@ -340,12 +340,14 @@ def main() -> int:
         "source_root": "",
         "admin_db": str(default_db),
         "exchange_dir": "",
+        "upload_dir": "",
         "viewer_db": str(default_db),
     })
     admin_db_var = tk.StringVar(value=persisted["admin_db"])
     viewer_db_var = tk.StringVar(value=persisted["viewer_db"])
     source_var = tk.StringVar(value=persisted["source_root"])
-    exchange_var = tk.StringVar(value=persisted["exchange_dir"])
+    download_var = tk.StringVar(value=persisted["exchange_dir"])
+    upload_var = tk.StringVar(value=persisted["upload_dir"])
     query_var = tk.StringVar()
     admin_status = tk.StringVar(value="آماده")
     viewer_status = tk.StringVar(value="عبارت جست‌وجو را وارد کنید")
@@ -368,7 +370,8 @@ def main() -> int:
         return {
             "source_root": source_var.get().strip(),
             "admin_db": admin_db_var.get().strip(),
-            "exchange_dir": exchange_var.get().strip(),
+            "exchange_dir": download_var.get().strip(),
+            "upload_dir": upload_var.get().strip(),
             "viewer_db": viewer_db_var.get().strip(),
         }
 
@@ -492,16 +495,17 @@ def main() -> int:
         admin_db_var,
         lambda: choose_database(admin_db_var),
     )
-    path_row(2, "مسیر تبادل ZIP/CMF", exchange_var, lambda: choose_directory(exchange_var))
+    path_row(2, "پوشه دانلود پاسخ و ZIP/CMF", download_var, lambda: choose_directory(download_var))
+    path_row(3, "پوشه آپلود درخواست", upload_var, lambda: choose_directory(upload_var))
     path_row(
-        3,
+        4,
         "Snapshot محلی جست‌وجو",
         viewer_db_var,
         lambda: choose_database(viewer_db_var),
     )
 
     actions = ttk.Frame(admin)
-    actions.grid(row=4, column=0, columnspan=3, pady=(12, 8), sticky="e")
+    actions.grid(row=5, column=0, columnspan=3, pady=(12, 8), sticky="e")
     import_button = ttk.Button(
         actions, text="خواندن داده‌های تاریخی", style="Accent.TButton"
     )
@@ -515,9 +519,9 @@ def main() -> int:
     add_tooltip(stop_button, "درخواست توقف امن عملیات در حال اجرا")
 
     progress = ttk.Progressbar(admin, mode="indeterminate")
-    progress.grid(row=5, column=0, columnspan=3, pady=8, sticky="ew")
+    progress.grid(row=6, column=0, columnspan=3, pady=8, sticky="ew")
     ttk.Label(admin, textvariable=admin_status, anchor="e").grid(
-        row=6, column=0, columnspan=3, pady=(0, 8), sticky="ew"
+        row=7, column=0, columnspan=3, pady=(0, 8), sticky="ew"
     )
     log = tk.Text(
         admin,
@@ -532,8 +536,8 @@ def main() -> int:
         selectbackground="#B7D9EA",
         font=font,
     )
-    log.grid(row=7, column=0, columnspan=3, sticky="nsew")
-    admin.rowconfigure(7, weight=1)
+    log.grid(row=8, column=0, columnspan=3, sticky="nsew")
+    admin.rowconfigure(8, weight=1)
 
     def set_log(text: str) -> None:
         log.configure(state="normal")
@@ -619,7 +623,7 @@ def main() -> int:
         ))
 
     def import_exchange() -> None:
-        exchange = exchange_var.get().strip()
+        exchange = download_var.get().strip()
         if not exchange:
             messagebox.showwarning("مسیر لازم است", "مسیر تبادل را انتخاب کنید.", parent=root)
             return
@@ -874,11 +878,11 @@ def main() -> int:
         item = selected_record()
         if not item or item.get("package_available"):
             return
-        exchange = exchange_var.get().strip()
-        if not exchange:
+        upload = upload_var.get().strip()
+        if not upload:
             messagebox.showwarning(
                 "مسیر تبادل لازم است",
-                "ابتدا در تب تنظیمات، مسیر تبادل ZIP/CMF را انتخاب کنید.",
+                "ابتدا در تب تنظیمات، پوشه آپلود درخواست را انتخاب کنید.",
                 parent=root,
             )
             notebook.select(admin)
@@ -899,7 +903,7 @@ def main() -> int:
         ):
             return
         try:
-            request_path = publish_request(exchange, notice_no)
+            request_path = publish_request(upload, notice_no)
         except (OSError, ValueError) as error:
             messagebox.showerror("ثبت درخواست ناموفق", str(error), parent=root)
             return
@@ -955,11 +959,12 @@ def main() -> int:
         window = request_dialog.get("window")
         if window is None:
             return
-        exchange = exchange_var.get().strip()
-        if not exchange:
+        upload = upload_var.get().strip()
+        download = download_var.get().strip()
+        if not upload or not download:
             messagebox.showwarning(
                 "مسیر تبادل لازم است",
-                "ابتدا در تب تنظیمات، مسیر تبادل ZIP/CMF را انتخاب کنید.",
+                "ابتدا در تب تنظیمات، پوشه‌های آپلود درخواست و دانلود پاسخ را انتخاب کنید.",
                 parent=window,
             )
             notebook.select(admin)
@@ -969,7 +974,7 @@ def main() -> int:
 
         def target() -> None:
             try:
-                events.put(("request_statuses", list_user_requests(exchange)))
+                events.put(("request_statuses", list_user_requests(upload, download_dir=download)))
             except Exception as error:
                 events.put(("request_status_error", error))
 
@@ -1048,7 +1053,7 @@ def main() -> int:
                 return
             try:
                 source = ready_package_path(
-                    exchange_var.get().strip(), str(item.get("package_name") or "")
+                    download_var.get().strip(), str(item.get("package_name") or "")
                 )
             except (OSError, ValueError) as error:
                 messagebox.showerror(
@@ -1080,7 +1085,7 @@ def main() -> int:
 
     def notify_ready_requests(items: list[dict]) -> None:
         valid_items = []
-        exchange = exchange_var.get().strip()
+        exchange = download_var.get().strip()
         for item in items:
             try:
                 ready_package_path(exchange, str(item.get("package_name") or ""))
@@ -1137,21 +1142,22 @@ def main() -> int:
         request_monitor["after"] = None
         if request_monitor["running"] or tray_state["exiting"]:
             return
-        exchange = exchange_var.get().strip()
-        if not exchange:
+        upload = upload_var.get().strip()
+        download = download_var.get().strip()
+        if not upload or not download:
             request_monitor["after"] = root.after(
                 REQUEST_MONITOR_INTERVAL_MS, check_request_statuses
             )
             return
-        if exchange != request_monitor["exchange"]:
+        if (upload, download) != request_monitor["exchange"]:
             request_monitor.update(
-                exchange=exchange, initialized=False, notified=set()
+                exchange=(upload, download), initialized=False, notified=set()
             )
         request_monitor["running"] = True
 
         def target() -> None:
             try:
-                events.put(("request_monitor_result", list_user_requests(exchange)))
+                events.put(("request_monitor_result", list_user_requests(upload, download_dir=download)))
             except Exception:
                 events.put(("request_monitor_error", None))
 

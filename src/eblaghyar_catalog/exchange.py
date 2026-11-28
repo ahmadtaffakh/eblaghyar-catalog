@@ -45,9 +45,13 @@ def publish_request(exchange_dir: str | Path, notice_no: str) -> Path:
 
 
 def list_user_requests(
-    exchange_dir: str | Path, requested_by: str | None = None
+    exchange_dir: str | Path,
+    requested_by: str | None = None,
+    *,
+    download_dir: str | Path | None = None,
 ) -> list[dict]:
     root = Path(exchange_dir)
+    response_root = root if download_dir is None else Path(download_dir)
     username = active_directory_username() if requested_by is None else requested_by
     if not root.is_dir() or not str(username).strip():
         return []
@@ -79,7 +83,7 @@ def list_user_requests(
             "updated_at": str(payload.get("created_at") or ""),
             "package_name": "",
         }
-        response_path = root / f"CAT-RSP--{request_id}.rsp"
+        response_path = response_root / f"CAT-RSP--{request_id}.rsp"
         if response_path.is_file():
             try:
                 response = json.loads(response_path.read_text(encoding="utf-8"))

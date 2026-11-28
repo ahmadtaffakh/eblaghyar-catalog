@@ -47,9 +47,9 @@ python -m pip install -e . "PyInstaller>=6,<7"
 
 ```powershell
 python -m pip install -e .
-python -m eblaghyar_catalog.cli scan --exchange-dir X:\CatalogExchange --db C:\ProgramData\EblaghyarCatalog\catalog.sqlite
+python -m eblaghyar_catalog.cli scan --download-dir X:\CatalogDownload --db C:\ProgramData\EblaghyarCatalog\catalog.sqlite
 python -m eblaghyar_catalog.cli search --db C:\ProgramData\EblaghyarCatalog\catalog.sqlite --query "شماره یا نام"
-python -m eblaghyar_catalog.cli request --exchange-dir X:\CatalogExchange --notice-no 140500123
+python -m eblaghyar_catalog.cli request --upload-dir X:\CatalogUpload --notice-no 140500123
 python -m eblaghyar_catalog.cli import-historical --source-root D:\EblaghyarDownloads --db C:\ProgramData\EblaghyarCatalog\catalog.sqlite
 python -m eblaghyar_catalog.ui
 ```

@@ -110,7 +110,8 @@ def test_settings_round_trip_is_atomic_and_preserves_unicode_paths(tmp_path):
     values = {
         "source_root": r"F:\دریافت ابلاغیار",
         "admin_db": r"C:\ProgramData\EblaghyarCatalog\catalog.sqlite",
-        "exchange_dir": r"X:\تبادل کاتالوگ",
+        "exchange_dir": r"X:\دانلود کاتالوگ",
+        "upload_dir": r"X:\آپلود کاتالوگ",
         "viewer_db": r"C:\Users\کاربر\catalog.sqlite",
     }
 
@@ -127,6 +128,7 @@ def test_settings_use_defaults_when_file_is_missing_or_invalid(tmp_path):
         "source_root": "",
         "admin_db": "default-admin.sqlite",
         "exchange_dir": "",
+        "upload_dir": "",
         "viewer_db": "default-viewer.sqlite",
     }
 
@@ -148,6 +150,7 @@ def test_settings_ignore_unknown_and_non_string_values(tmp_path):
         "source_root": "",
         "admin_db": "default.sqlite",
         "exchange_dir": "",
+        "upload_dir": "",
         "viewer_db": "viewer.sqlite",
     })
 
@@ -155,6 +158,7 @@ def test_settings_ignore_unknown_and_non_string_values(tmp_path):
         "source_root": "saved-source",
         "admin_db": "default.sqlite",
         "exchange_dir": "",
+        "upload_dir": "",
         "viewer_db": "viewer.sqlite",
     }
 
@@ -249,13 +253,18 @@ def test_request_uses_flat_non_json_name_and_records_user(monkeypatch, tmp_path)
     assert not list(tmp_path.glob("*.part"))
 
 
-def test_request_status_lists_only_current_users_complete_files(monkeypatch, tmp_path):
+@pytest.mark.parametrize("split_directories", [False, True])
+def test_request_status_lists_only_current_users_complete_files(
+    monkeypatch, tmp_path, split_directories
+):
     monkeypatch.setattr(
         "eblaghyar_catalog.exchange.active_directory_username", lambda: "ORG\\user"
     )
     request_path = publish_request(tmp_path, "140500123")
     request = json.loads(request_path.read_text(encoding="utf-8"))
-    response_path = tmp_path / f"CAT-RSP--{request['request_id']}.rsp"
+    download_dir = tmp_path / "download" if split_directories else tmp_path
+    download_dir.mkdir(exist_ok=True)
+    response_path = download_dir / f"CAT-RSP--{request['request_id']}.rsp"
     response_path.write_text(json.dumps({
         "schema_version": 1,
         "request_id": request["request_id"],
@@ -273,7 +282,9 @@ def test_request_status_lists_only_current_users_complete_files(monkeypatch, tmp
         "eblaghyar_catalog.exchange.active_directory_username", lambda: "ORG\\user"
     )
 
-    items = list_user_requests(tmp_path)
+    items = list_user_requests(
+        tmp_path, download_dir=download_dir if split_directories else None
+    )
 
     assert len(items) == 1
     assert items[0]["notice_no"] == "140500123"
