@@ -31,7 +31,19 @@ CAT-RSP--<request-id>.rsp
 اختیار FT قرار می‌دهد. FT باید ZIP هم‌نام را پیوست کند و نباید متن را از PDF
 یا نام فایل حدس بزند.
 
-## اجرای اولیه
+## ساخت فایل اجرایی ویندوز
+
+روی ماشین ساخت ویندوز با Python 3.11 یا جدیدتر و Tcl/Tk، این دستورها را اجرا کنید.
+
+```powershell
+python -m pip install -e . "PyInstaller>=6,<7"
+.\build-windows.ps1
+```
+
+فایل `dist/EblaghyarCatalog.exe` برای توزیع آماده است و روی ویندوز با
+معماری ماشین ساخت بدون نصب Python اجرا می‌شود.
+
+## اجرای اولیه از سورس
 
 ```powershell
 python -m pip install -e .

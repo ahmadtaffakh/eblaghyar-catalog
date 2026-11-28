@@ -1,6 +1,14 @@
 @echo off
 setlocal
 cd /d "%~dp0"
+if exist "%~dp0EblaghyarCatalog.exe" (
+    "%~dp0EblaghyarCatalog.exe"
+    goto :finished
+)
+if exist "%~dp0dist\EblaghyarCatalog.exe" (
+    "%~dp0dist\EblaghyarCatalog.exe"
+    goto :finished
+)
 set "PYTHONPATH=%~dp0src;%PYTHONPATH%"
 
 py -3.12 -c "import sys" >nul 2>&1
@@ -21,7 +29,8 @@ if not errorlevel 1 (
     goto :finished
 )
 
-echo Python 3.11 or newer was not found.
+echo EblaghyarCatalog.exe was not found. Use the standalone Windows release.
+echo Running from source requires Python 3.11 or newer.
 pause
 exit /b 1
 

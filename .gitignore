@@ -4,6 +4,7 @@ __pycache__/
 .venv/
 dist/
 build/
+/EblaghyarCatalog.spec
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
